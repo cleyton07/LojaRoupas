@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <rect width="800" height="1000" fill="#F4F4F4"/>
+  <defs>
+    <radialGradient id="hoodieShadow" cx="50%" cy="89%" r="36%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hoodieBody" x1="220" y1="150" x2="580" y2="830" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E20"/>
+      <stop offset="50%" stop-color="#141416"/>
+      <stop offset="100%" stop-color="#0B0B0C"/>
+    </linearGradient>
+    <linearGradient id="hoodInside" x1="340" y1="120" x2="460" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050505"/>
+      <stop offset="100%" stop-color="#1A1A1C"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="400" cy="875" rx="235" ry="26" fill="url(#hoodieShadow)"/>
+  <!-- Sleeves & main boxy body -->
+  <path d="M292 200 L195 245 L118 575 L186 598 L244 378 L244 820 L556 820 L556 378 L614 598 L682 575 L605 245 L508 200 Z" fill="url(#hoodieBody)"/>
+  <!-- Double-layered structured hood -->
+  <path d="M292 205 C288 122 335 88 400 88 C465 88 512 122 508 205 C475 245 435 262 400 262 C365 262 325 245 292 205 Z" fill="#1A1A1C"/>
+  <path d="M326 202 C332 140 364 118 400 118 C436 118 468 140 474 202 C448 235 422 248 400 248 C378 248 352 235 326 202 Z" fill="url(#hoodInside)"/>
+  <!-- Ribbed cuffs and waistband -->
+  <rect x="244" y="768" width="312" height="52" fill="#0F0F11"/>
+  <path d="M122 554 L190 576 L186 598 L118 575 Z" fill="#0E0E10"/>
+  <path d="M678 554 L610 576 L614 598 L682 575 Z" fill="#0E0E10"/>
+  <!-- Kangaroo pocket -->
+  <path d="M300 570 L500 570 L516 740 L284 740 Z" fill="#18181A" stroke="#262629" stroke-width="1.5"/>
+  <line x1="244" y1="768" x2="556" y2="768" stroke="#28282C" stroke-width="1.5"/>
+  <!-- Subtle tonal branding -->
+  <text x="458" y="348" fill="#3B3B40" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="3">SEV7N</text>
+</svg>

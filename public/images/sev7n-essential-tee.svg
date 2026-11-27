@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <rect width="800" height="1000" fill="#F4F4F4"/>
+  <defs>
+    <radialGradient id="studioShadow" cx="50%" cy="88%" r="35%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="charcoal" x1="250" y1="180" x2="560" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38383A"/>
+      <stop offset="55%" stop-color="#28282A"/>
+      <stop offset="100%" stop-color="#1E1E20"/>
+    </linearGradient>
+    <linearGradient id="shadeLeft" x1="200" y1="300" x2="310" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="400" cy="870" rx="220" ry="26" fill="url(#studioShadow)"/>
+  <!-- Essential Tee silhouette -->
+  <path d="M312 182 C345 212 455 212 488 182 L565 215 L645 340 L570 385 L536 322 L536 815 L264 815 L264 322 L230 385 L155 340 L235 215 Z" fill="url(#charcoal)"/>
+  <!-- Subtle studio fold shading -->
+  <path d="M264 322 L310 300 L292 815 L264 815 Z" fill="url(#shadeLeft)"/>
+  <path d="M536 322 L505 310 L514 815 L536 815 Z" fill="#000000" fill-opacity="0.14"/>
+  <!-- Ribbed crew collar -->
+  <path d="M312 182 C345 232 455 232 488 182 C465 170 435 196 400 196 C365 196 335 170 312 182 Z" fill="#1B1B1D"/>
+  <path d="M322 185 C352 222 448 222 478 185" stroke="#4A4A4E" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Shoulder & hem stitching details -->
+  <path d="M235 215 L312 182" stroke="#454548" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <path d="M488 182 L565 215" stroke="#454548" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <line x1="264" y1="795" x2="536" y2="795" stroke="#3F3F42" stroke-width="1.5"/>
+  <!-- Subtle tonal chest mark -->
+  <text x="462" y="340" fill="#525256" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="3">SEV7N</text>
+</svg>
