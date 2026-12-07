@@ -283,8 +283,8 @@ async function main() {
       isBestSeller: true,
       dropTag: "DROP 01",
       images: [
-        { url: IMAGE_PATHS.hoodie, alt: "SEV7N Hoodie frente", isPrimary: true },
-        { url: IMAGE_PATHS.campaignLookbook, alt: "SEV7N Hoodie editorial", isPrimary: false },
+        { url: IMAGE_PATHS.campaignLookbook, alt: "SEV7N Hoodie editorial frente", isPrimary: true },
+        { url: IMAGE_PATHS.hoodie, alt: "SEV7N Hoodie detalhe", isPrimary: false },
       ],
       sizes: [
         { size: "P", stock: 9 },

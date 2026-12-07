@@ -66,11 +66,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </nav>
 
       {/* Main Product Layout */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
         <div className="lg:col-span-7">
           <ProductGallery images={product.images} productName={product.name} />
         </div>
-        <div className="lg:col-span-5">
+        <div className="lg:sticky lg:top-24 lg:col-span-5">
           <ProductPurchasePanel product={product} />
         </div>
       </div>

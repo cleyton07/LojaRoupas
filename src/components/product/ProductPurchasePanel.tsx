@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Minus, Plus, Ruler, ShieldCheck, Truck } from "lucide-react";
+import { Check, Minus, Plus, Ruler, ShieldCheck, Truck, Zap, Share2 } from "lucide-react";
 import type { ProductDTO } from "@/types";
 import { formatBRL } from "@/lib/format";
 import { useStore } from "@/context/StoreContext";
@@ -23,12 +23,15 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState<"cart" | "buy" | null>(null);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [cep, setCep] = useState("");
+  const [shippingCalculated, setShippingCalculated] = useState(false);
 
   const activeSizeObj = product.sizes.find((s) => s.size === selectedSize);
   const maxStock = activeSizeObj?.stock ?? 0;
 
   const hasPromo = product.promoPrice !== null && product.promoPrice < product.price;
   const displayPrice = hasPromo ? product.promoPrice! : product.price;
+  const pixPrice = displayPrice * 0.95;
 
   const handleSizeSelect = (size: string) => {
     setSelectedSize(size);
@@ -48,42 +51,83 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
     }
   };
 
+  const handleShare = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: product.name,
+        text: `Confira ${product.name} na SEV7N`,
+        url: window.location.href,
+      }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      notify("Link copiado para a área de transferência!", "success");
+    }
+  };
+
+  const handleCalculateShipping = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cep.length >= 8) {
+      setShippingCalculated(true);
+    }
+  };
+
   return (
     <div className="flex flex-col">
+      {/* Top Meta Info */}
       <div className="border-b border-neutral-200 pb-6">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-500">
-            {product.category.name} {product.dropTag ? `• ${product.dropTag}` : ""}
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-neutral-500">
+            {product.category.name} {product.dropTag ? `// ${product.dropTag}` : ""}
           </span>
-          <span className="font-mono text-[11px] text-neutral-400">SKU: {product.sku}</span>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[10px] text-neutral-400">SKU: {product.sku}</span>
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Compartilhar"
+              className="text-neutral-400 hover:text-neutral-900 transition-colors p-1"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
-        <h1 className="mt-2 font-display text-2xl font-bold uppercase tracking-[0.08em] text-neutral-950 sm:text-3xl">
+        <h1 className="mt-2 font-display text-2xl font-bold uppercase tracking-[0.06em] text-neutral-950 sm:text-3xl">
           {product.name}
         </h1>
 
-        <div className="mt-4 flex items-baseline gap-3">
-          <span className="font-display text-2xl font-bold text-neutral-950">
-            {formatBRL(displayPrice)}
-          </span>
-          {hasPromo ? (
-            <span className="text-sm text-neutral-400 line-through">
-              {formatBRL(product.price)}
+        {/* Pricing & PIX Callout */}
+        <div className="mt-4 flex flex-col gap-1">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-2xl font-bold text-neutral-950 sm:text-3xl">
+              {formatBRL(displayPrice)}
             </span>
-          ) : null}
+            {hasPromo ? (
+              <span className="text-sm text-neutral-400 line-through">
+                {formatBRL(product.price)}
+              </span>
+            ) : null}
+          </div>
+          
+          <div className="mt-2 flex flex-col gap-1 rounded bg-neutral-50 border border-neutral-200/80 p-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+              <Zap className="h-3.5 w-3.5 fill-emerald-800 text-emerald-800" />
+              <span>{formatBRL(pixPrice)} no PIX (5% de desconto)</span>
+            </div>
+            <p className="text-[11px] text-neutral-500">
+              ou em até 6x de <strong className="text-neutral-800">{formatBRL(displayPrice / 6)}</strong> sem juros
+            </p>
+          </div>
         </div>
-        <p className="mt-1 text-xs text-neutral-500">
-          ou em até 6x de {formatBRL(displayPrice / 6)} sem juros • 5% no PIX
-        </p>
       </div>
 
       {/* Description */}
-      <p className="mt-6 text-sm leading-relaxed text-neutral-700">{product.description}</p>
+      <p className="mt-6 text-sm leading-relaxed text-neutral-600">{product.description}</p>
 
       {/* Size Selector */}
       <div className="mt-8">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950">
+          <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950">
             Tamanho {selectedSize ? `— ${selectedSize}` : ""}
           </span>
           <button
@@ -108,9 +152,9 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
           ) : activeSizeObj ? (
             <span className="inline-flex items-center gap-1.5 text-neutral-600">
               <Check className="h-3.5 w-3.5 text-emerald-700" />
-              {maxStock <= 5
-                ? `Últimas ${maxStock} unidade(s) disponíveis no tamanho ${activeSizeObj.size}`
-                : `Disponível em estoque (${maxStock} unidades)`}
+              {maxStock <= 4
+                ? `Apenas ${maxStock} unidades disponíveis no tamanho ${activeSizeObj.size}!`
+                : `Disponível em estoque para envio imediato`}
             </span>
           ) : null}
         </div>
@@ -119,25 +163,25 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
       {/* Quantity + Actions */}
       <div className="mt-7 space-y-3">
         <div className="flex items-center gap-4">
-          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-800">
+          <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-neutral-800">
             Quantidade
           </span>
-          <div className="flex items-center border border-neutral-300">
+          <div className="flex items-center border border-neutral-300 bg-white">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               aria-label="Diminuir quantidade"
-              className="flex h-10 w-10 items-center justify-center text-neutral-700 hover:bg-neutral-100"
+              className="flex h-10 w-10 items-center justify-center text-neutral-700 hover:bg-neutral-100 transition-colors"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
-            <span className="w-10 text-center text-xs font-semibold">{quantity}</span>
+            <span className="w-10 text-center font-mono text-xs font-semibold">{quantity}</span>
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(Math.max(1, maxStock), q + 1))}
               disabled={!activeSizeObj || quantity >= maxStock}
               aria-label="Aumentar quantidade"
-              className="flex h-10 w-10 items-center justify-center text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center text-neutral-700 hover:bg-neutral-100 disabled:opacity-40 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -152,9 +196,9 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
             loading={submitting === "buy"}
             disabled={product.totalStock <= 0 || !selectedSize}
             onClick={() => handleAdd(true)}
-            className="w-full"
+            className="w-full text-xs font-semibold uppercase tracking-[0.18em]"
           >
-            COMPRAR
+            COMPRAR AGORA
           </Button>
           <Button
             type="button"
@@ -163,15 +207,52 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
             loading={submitting === "cart"}
             disabled={product.totalStock <= 0 || !selectedSize}
             onClick={() => handleAdd(false)}
-            className="w-full"
+            className="w-full text-xs font-semibold uppercase tracking-[0.18em]"
           >
-            ADICIONAR AO CARRINHO
+            ADICIONAR À SACOLA
           </Button>
         </div>
       </div>
 
+      {/* Calculate Shipping Simulation */}
+      <div className="mt-8 border-t border-neutral-200 pt-6">
+        <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950">
+          Calcular Frete e Prazo
+        </span>
+        <form onSubmit={handleCalculateShipping} className="mt-3 flex gap-2">
+          <input
+            type="text"
+            value={cep}
+            onChange={(e) => setCep(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="00000-000"
+            className="h-10 w-40 border border-neutral-300 px-3 font-mono text-xs focus:border-neutral-950 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="border border-neutral-950 bg-neutral-950 px-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white hover:bg-neutral-800 transition-colors"
+          >
+            Calcular
+          </button>
+        </form>
+
+        {shippingCalculated && (
+          <div className="mt-3 space-y-2 text-xs border border-neutral-200 bg-neutral-50 p-3">
+            <div className="flex justify-between items-center text-neutral-800">
+              <span>Standard (3 a 6 dias úteis)</span>
+              <span className="font-mono font-semibold">
+                {displayPrice >= 499 ? "Grátis" : "R$ 18,90"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center text-neutral-800">
+              <span>Expresso (1 a 2 dias úteis)</span>
+              <span className="font-mono font-semibold">R$ 29,90</span>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Specs & Shipping Info */}
-      <div className="mt-9 divide-y divide-neutral-200 border-t border-neutral-200">
+      <div className="mt-8 divide-y divide-neutral-200 border-t border-neutral-200">
         {product.fabricInfo || product.fitInfo ? (
           <div className="py-4 text-xs text-neutral-600">
             <p className="font-semibold uppercase tracking-[0.16em] text-neutral-950">

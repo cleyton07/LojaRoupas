@@ -214,38 +214,128 @@ export function ShopCatalogClient({
 
   return (
     <div>
+      {/* Quick Category Pills Bar */}
+      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => updateFilter("category", "")}
+          className={`shrink-0 border px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-all ${
+            !activeCategory
+              ? "border-neutral-950 bg-neutral-950 text-white"
+              : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-500"
+          }`}
+        >
+          Todas
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => updateFilter("category", cat.slug)}
+            className={`shrink-0 border px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-all ${
+              activeCategory === cat.slug
+                ? "border-neutral-950 bg-neutral-950 text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-500"
+            }`}
+          >
+            {cat.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Active Filter Chips */}
+      {hasActiveFilters && (
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
+            Ativos:
+          </span>
+          {activeQ && (
+            <button
+              type="button"
+              onClick={() => updateFilter("q", "")}
+              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+            >
+              Busca: {activeQ}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {activeCategory && (
+            <button
+              type="button"
+              onClick={() => updateFilter("category", "")}
+              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+            >
+              {categories.find((c) => c.slug === activeCategory)?.name ?? activeCategory}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {activeSize && (
+            <button
+              type="button"
+              onClick={() => updateFilter("size", "")}
+              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+            >
+              Tam: {activeSize}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {activeMaxPrice && (
+            <button
+              type="button"
+              onClick={() => updateFilter("maxPrice", "")}
+              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+            >
+              Até R$ {activeMaxPrice}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500 underline underline-offset-4 hover:text-neutral-950 transition-colors"
+          >
+            Limpar tudo
+          </button>
+        </div>
+      )}
+
       {/* Top Toolbar */}
-      <div className="mb-8 flex flex-col gap-4 border-b border-neutral-200 pb-6 md:flex-row md:items-center md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-neutral-200 pb-5 md:flex-row md:items-center md:justify-between">
         <form onSubmit={handleSearch} className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <input
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Buscar peça, SKU ou modelo..."
+            placeholder="Buscar peça, modelo ou SKU..."
             className="h-10 w-full border border-neutral-300 bg-white pl-9 pr-4 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
           />
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex items-center gap-2 border border-neutral-300 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-900 lg:hidden"
+            className={`inline-flex items-center gap-2 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors lg:hidden ${
+              hasActiveFilters
+                ? "border-neutral-950 bg-neutral-950 text-white"
+                : "border-neutral-300 text-neutral-900 hover:border-neutral-950"
+            }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtros
+            Filtros{hasActiveFilters ? " ●" : ""}
           </button>
 
-          <p className="text-xs text-neutral-500">
-            {total} {total === 1 ? "peça encontrada" : "peças encontradas"}
+          <p className="font-mono text-[11px] text-neutral-500">
+            <span className="font-semibold text-neutral-950">{total}</span>{" "}
+            {total === 1 ? "peça" : "peças"}
           </p>
 
           <select
             value={activeSort}
             onChange={(e) => updateFilter("sort", e.target.value)}
             aria-label="Ordenar produtos"
-            className="h-10 border border-neutral-300 bg-white px-3 text-xs uppercase tracking-[0.1em] text-neutral-900 focus:border-neutral-950 focus:outline-none"
+            className="h-10 border border-neutral-300 bg-white px-3 text-xs text-neutral-900 focus:border-neutral-950 focus:outline-none"
           >
             <option value="newest">Mais recentes</option>
             <option value="best_sellers">Mais vendidos</option>
@@ -259,7 +349,7 @@ export function ShopCatalogClient({
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <aside className="hidden lg:col-span-2 lg:block">{filterPanel}</aside>
 
-        <div className={`lg:col-span-10 ${isPending ? "opacity-60 transition-opacity" : ""}`}>
+        <div className={`lg:col-span-10 ${isPending ? "opacity-50 transition-opacity duration-200" : ""}`}>
           <ProductGrid
             products={products}
             columns={3}
@@ -267,14 +357,14 @@ export function ShopCatalogClient({
           />
 
           {page < totalPages ? (
-            <div className="mt-12 flex justify-center">
+            <div className="mt-14 flex justify-center">
               <button
                 type="button"
                 onClick={handleLoadMore}
                 disabled={loading}
-                className="border border-neutral-950 px-8 py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-neutral-950 transition-colors hover:bg-neutral-950 hover:text-white disabled:opacity-50"
+                className="border border-neutral-950 px-10 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-950 transition-all hover:bg-neutral-950 hover:text-white disabled:opacity-40"
               >
-                {loading ? "Carregando..." : "Carregar mais produtos"}
+                {loading ? "Carregando..." : "Ver mais produtos"}
               </button>
             </div>
           ) : null}
@@ -285,23 +375,33 @@ export function ShopCatalogClient({
       {mobileFiltersOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative z-10 h-full w-80 max-w-[85vw] overflow-y-auto bg-white p-6">
-            <div className="mb-6 flex items-center justify-between border-b border-neutral-200 pb-4">
-              <span className="font-display text-xs font-semibold uppercase tracking-[0.2em]">
+          <div className="relative z-10 ml-auto h-full w-80 max-w-[88vw] overflow-y-auto bg-white">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-5">
+              <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-950">
                 Filtros
               </span>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Fechar filtros"
+                className="p-1 text-neutral-500 hover:text-neutral-950"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {filterPanel}
+            <div className="p-6">{filterPanel}</div>
+            <div className="sticky bottom-0 border-t border-neutral-200 bg-white p-4">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="w-full bg-neutral-950 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white hover:bg-neutral-800 transition-colors"
+              >
+                Ver {total} {total === 1 ? "peça" : "peças"}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
