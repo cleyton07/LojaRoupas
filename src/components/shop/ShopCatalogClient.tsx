@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { CategoryDTO, ProductDTO } from "@/types";
+import {
+  getProductColorOptions,
+  inferProductColor,
+  normalizeColorId,
+  STORE_COLORS,
+} from "@/lib/product-meta";
 import { ProductGrid } from "@/components/product/ProductGrid";
 
 interface ShopCatalogClientProps {
@@ -36,6 +42,7 @@ export function ShopCatalogClient({
 
   const activeCategory = searchParams.get("category") ?? "";
   const activeSize = searchParams.get("size") ?? "";
+  const activeColor = searchParams.get("color") ?? "";
   const activeSort = searchParams.get("sort") ?? "newest";
   const activeQ = searchParams.get("q") ?? "";
   const activeMaxPrice = searchParams.get("maxPrice") ?? "";
@@ -52,6 +59,34 @@ export function ShopCatalogClient({
     setPage(initialPage);
     setTotalPages(initialTotalPages);
   }, [initialProducts, initialTotal, initialPage, initialTotalPages]);
+
+  const displayedProducts = useMemo(() => {
+    if (!activeColor) return products;
+    return products.filter((p) => {
+      const opts = getProductColorOptions(p);
+      return (
+        opts.some((o) => o.id === activeColor) ||
+        inferProductColor(p).id === activeColor
+      );
+    });
+  }, [products, activeColor]);
+
+  const availableColors = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; hex: string }>();
+    for (const base of STORE_COLORS) {
+      map.set(base.id, base);
+    }
+    for (const p of products) {
+      for (const opt of getProductColorOptions(p)) {
+        if (!map.has(opt.id)) {
+          map.set(normalizeColorId(opt.label), opt);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }, [products]);
+
+  const displayedTotal = activeColor ? displayedProducts.length : total;
 
   const updateFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -101,14 +136,14 @@ export function ShopCatalogClient({
   };
 
   const hasActiveFilters = Boolean(
-    activeCategory || activeSize || activeQ || activeMaxPrice || activeSort !== "newest"
+    activeCategory || activeSize || activeColor || activeQ || activeMaxPrice || activeSort !== "newest"
   );
 
   const filterPanel = (
     <div className="space-y-8">
       {/* Categories */}
       <div>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-950">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)]">
           Categorias
         </h3>
         <ul className="mt-3 space-y-2 text-xs">
@@ -116,10 +151,10 @@ export function ShopCatalogClient({
             <button
               type="button"
               onClick={() => updateFilter("category", "")}
-              className={`uppercase tracking-[0.12em] transition-colors ${
+              className={`min-h-8 uppercase tracking-[0.12em] transition-colors ${
                 !activeCategory
-                  ? "font-semibold text-neutral-950 underline underline-offset-4"
-                  : "text-neutral-500 hover:text-neutral-950"
+                  ? "font-semibold text-[var(--color-ink)] underline underline-offset-4"
+                  : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
               }`}
             >
               Todas
@@ -130,15 +165,17 @@ export function ShopCatalogClient({
               <button
                 type="button"
                 onClick={() => updateFilter("category", cat.slug)}
-                className={`flex w-full items-center justify-between uppercase tracking-[0.12em] transition-colors ${
+                className={`flex min-h-8 w-full items-center justify-between uppercase tracking-[0.12em] transition-colors ${
                   activeCategory === cat.slug
-                    ? "font-semibold text-neutral-950 underline underline-offset-4"
-                    : "text-neutral-500 hover:text-neutral-950"
+                    ? "font-semibold text-[var(--color-ink)] underline underline-offset-4"
+                    : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
                 }`}
               >
                 <span>{cat.name}</span>
                 {cat._count ? (
-                  <span className="text-[10px] text-neutral-400">({cat._count.products})</span>
+                  <span className="font-mono text-[10px] text-neutral-400">
+                    ({cat._count.products})
+                  </span>
                 ) : null}
               </button>
             </li>
@@ -148,7 +185,7 @@ export function ShopCatalogClient({
 
       {/* Size Filter */}
       <div>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-950">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)]">
           Tamanho
         </h3>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -159,10 +196,10 @@ export function ShopCatalogClient({
                 key={sz}
                 type="button"
                 onClick={() => updateFilter("size", selected ? "" : sz)}
-                className={`min-w-10 border px-3 py-2 text-[11px] font-medium uppercase tracking-wider transition-colors ${
+                className={`min-h-10 min-w-11 border px-3 text-[11px] font-medium uppercase tracking-wider transition-colors ${
                   selected
-                    ? "border-neutral-950 bg-neutral-950 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:border-neutral-950"
+                    ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+                    : "border-[var(--color-border-strong)] bg-white text-[var(--color-ink)] hover:border-[var(--color-ink)]"
                 }`}
               >
                 {sz}
@@ -172,12 +209,46 @@ export function ShopCatalogClient({
         </div>
       </div>
 
+      {/* Color Filter */}
+      <div>
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)]">
+          Cor
+        </h3>
+        <div className="mt-3 space-y-2">
+          {availableColors.map((clr) => {
+            const selected = activeColor === clr.id;
+            return (
+              <button
+                key={clr.id}
+                type="button"
+                onClick={() => updateFilter("color", selected ? "" : clr.id)}
+                className={`flex min-h-9 w-full items-center gap-2.5 text-left text-xs transition-colors ${
+                  selected
+                    ? "font-semibold text-[var(--color-ink)]"
+                    : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
+                }`}
+              >
+                <span
+                  className={`h-4 w-4 shrink-0 border ${
+                    selected
+                      ? "border-[var(--color-ink)] ring-1 ring-[var(--color-ink)] ring-offset-1"
+                      : "border-neutral-300"
+                  }`}
+                  style={{ backgroundColor: clr.hex }}
+                />
+                <span>{clr.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Price Ceiling */}
       <div>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-950">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)]">
           Faixa de Preço
         </h3>
-        <div className="mt-3 space-y-2 text-xs">
+        <div className="mt-3 space-y-1.5 text-xs">
           {[
             { label: "Todos os valores", value: "" },
             { label: "Até R$ 200", value: "200" },
@@ -188,10 +259,10 @@ export function ShopCatalogClient({
               key={opt.label}
               type="button"
               onClick={() => updateFilter("maxPrice", opt.value)}
-              className={`block text-left transition-colors ${
+              className={`block min-h-8 text-left transition-colors ${
                 activeMaxPrice === opt.value
-                  ? "font-semibold text-neutral-950 underline underline-offset-4"
-                  : "text-neutral-500 hover:text-neutral-950"
+                  ? "font-semibold text-[var(--color-ink)] underline underline-offset-4"
+                  : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
               }`}
             >
               {opt.label}
@@ -204,7 +275,7 @@ export function ShopCatalogClient({
         <button
           type="button"
           onClick={clearFilters}
-          className="w-full border border-neutral-300 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-800 transition-colors hover:border-neutral-950 hover:text-neutral-950"
+          className="min-h-11 w-full border border-[var(--color-border-strong)] py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--color-ink)] transition-colors hover:border-[var(--color-ink)]"
         >
           Limpar Filtros
         </button>
@@ -215,14 +286,14 @@ export function ShopCatalogClient({
   return (
     <div>
       {/* Quick Category Pills Bar */}
-      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <div className="scrollbar-none mb-6 flex items-center gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => updateFilter("category", "")}
-          className={`shrink-0 border px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-all ${
+          className={`min-h-10 shrink-0 border px-4 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
             !activeCategory
-              ? "border-neutral-950 bg-neutral-950 text-white"
-              : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-500"
+              ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+              : "border-[var(--color-border)] bg-white text-[var(--color-ink-secondary)] hover:border-[var(--color-ink)]"
           }`}
         >
           Todas
@@ -232,10 +303,10 @@ export function ShopCatalogClient({
             key={cat.id}
             type="button"
             onClick={() => updateFilter("category", cat.slug)}
-            className={`shrink-0 border px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-all ${
+            className={`min-h-10 shrink-0 border px-4 font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
               activeCategory === cat.slug
-                ? "border-neutral-950 bg-neutral-950 text-white"
-                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-500"
+                ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+                : "border-[var(--color-border)] bg-white text-[var(--color-ink-secondary)] hover:border-[var(--color-ink)]"
             }`}
           >
             {cat.name}
@@ -244,63 +315,73 @@ export function ShopCatalogClient({
       </div>
 
       {/* Active Filter Chips */}
-      {hasActiveFilters && (
+      {hasActiveFilters ? (
         <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
-            Ativos:
+          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-ink-muted)]">
+            Filtros:
           </span>
-          {activeQ && (
+          {activeQ ? (
             <button
               type="button"
               onClick={() => updateFilter("q", "")}
-              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+              className="flex min-h-8 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
             >
               Busca: {activeQ}
               <X className="h-3 w-3" />
             </button>
-          )}
-          {activeCategory && (
+          ) : null}
+          {activeCategory ? (
             <button
               type="button"
               onClick={() => updateFilter("category", "")}
-              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+              className="flex min-h-8 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
             >
               {categories.find((c) => c.slug === activeCategory)?.name ?? activeCategory}
               <X className="h-3 w-3" />
             </button>
-          )}
-          {activeSize && (
+          ) : null}
+          {activeSize ? (
             <button
               type="button"
               onClick={() => updateFilter("size", "")}
-              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+              className="flex min-h-8 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
             >
               Tam: {activeSize}
               <X className="h-3 w-3" />
             </button>
-          )}
-          {activeMaxPrice && (
+          ) : null}
+          {activeColor ? (
+            <button
+              type="button"
+              onClick={() => updateFilter("color", "")}
+              className="flex min-h-8 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
+            >
+              Cor: {STORE_COLORS.find((c) => c.id === activeColor)?.label ?? activeColor}
+              <X className="h-3 w-3" />
+            </button>
+          ) : null}
+          {activeMaxPrice ? (
             <button
               type="button"
               onClick={() => updateFilter("maxPrice", "")}
-              className="flex items-center gap-1.5 border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-neutral-700 hover:border-red-400 hover:text-red-600 transition-colors"
+              className="flex min-h-8 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
             >
               Até R$ {activeMaxPrice}
               <X className="h-3 w-3" />
             </button>
-          )}
+          ) : null}
           <button
             type="button"
             onClick={clearFilters}
-            className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500 underline underline-offset-4 hover:text-neutral-950 transition-colors"
+            className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)] underline underline-offset-4 hover:text-[var(--color-ink)]"
           >
             Limpar tudo
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* Top Toolbar */}
-      <div className="mb-8 flex flex-col gap-4 border-b border-neutral-200 pb-5 md:flex-row md:items-center md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 md:flex-row md:items-center md:justify-between">
         <form onSubmit={handleSearch} className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <input
@@ -308,7 +389,8 @@ export function ShopCatalogClient({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Buscar peça, modelo ou SKU..."
-            className="h-10 w-full border border-neutral-300 bg-white pl-9 pr-4 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+            aria-label="Buscar no catálogo"
+            className="h-11 w-full border border-[var(--color-border-strong)] bg-white pl-9 pr-4 text-xs text-[var(--color-ink)] placeholder:text-neutral-400 focus:border-[var(--color-ink)] focus:outline-none"
           />
         </form>
 
@@ -316,26 +398,26 @@ export function ShopCatalogClient({
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className={`inline-flex items-center gap-2 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors lg:hidden ${
+            className={`inline-flex h-11 items-center gap-2 border px-4 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors lg:hidden ${
               hasActiveFilters
-                ? "border-neutral-950 bg-neutral-950 text-white"
-                : "border-neutral-300 text-neutral-900 hover:border-neutral-950"
+                ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+                : "border-[var(--color-border-strong)] text-[var(--color-ink)] hover:border-[var(--color-ink)]"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtros{hasActiveFilters ? " ●" : ""}
+            Filtros{hasActiveFilters ? " •" : ""}
           </button>
 
-          <p className="font-mono text-[11px] text-neutral-500">
-            <span className="font-semibold text-neutral-950">{total}</span>{" "}
-            {total === 1 ? "peça" : "peças"}
+          <p className="font-mono text-[11px] text-[var(--color-ink-muted)]">
+            <span className="font-semibold text-[var(--color-ink)]">{displayedTotal}</span>{" "}
+            {displayedTotal === 1 ? "peça" : "peças"}
           </p>
 
           <select
             value={activeSort}
             onChange={(e) => updateFilter("sort", e.target.value)}
             aria-label="Ordenar produtos"
-            className="h-10 border border-neutral-300 bg-white px-3 text-xs text-neutral-900 focus:border-neutral-950 focus:outline-none"
+            className="h-11 border border-[var(--color-border-strong)] bg-white px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
           >
             <option value="newest">Mais recentes</option>
             <option value="best_sellers">Mais vendidos</option>
@@ -349,20 +431,32 @@ export function ShopCatalogClient({
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <aside className="hidden lg:col-span-2 lg:block">{filterPanel}</aside>
 
-        <div className={`lg:col-span-10 ${isPending ? "opacity-50 transition-opacity duration-200" : ""}`}>
-          <ProductGrid
-            products={products}
-            columns={3}
-            emptyMessage="Nenhuma peça encontrada com os filtros selecionados."
-          />
+        <div className="lg:col-span-10">
+          {isPending ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 md:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="space-y-3">
+                  <div className="aspect-[4/5] animate-skeleton bg-[var(--color-surface)]" />
+                  <div className="h-3.5 w-2/3 animate-skeleton bg-[var(--color-surface)]" />
+                  <div className="h-3 w-1/3 animate-skeleton bg-[var(--color-surface)]" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ProductGrid
+              products={displayedProducts}
+              columns={3}
+              emptyMessage="Nenhuma peça encontrada com os filtros selecionados."
+            />
+          )}
 
-          {page < totalPages ? (
+          {!activeColor && page < totalPages ? (
             <div className="mt-14 flex justify-center">
               <button
                 type="button"
                 onClick={handleLoadMore}
                 disabled={loading}
-                className="border border-neutral-950 px-10 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-950 transition-all hover:bg-neutral-950 hover:text-white disabled:opacity-40"
+                className="h-12 border border-[var(--color-ink)] px-10 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:opacity-40"
               >
                 {loading ? "Carregando..." : "Ver mais produtos"}
               </button>
@@ -373,33 +467,38 @@ export function ShopCatalogClient({
 
       {/* Mobile Filters Drawer */}
       {mobileFiltersOpen ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filtros do catálogo"
+        >
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative z-10 ml-auto h-full w-80 max-w-[88vw] overflow-y-auto bg-white">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-5">
-              <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-neutral-950">
+          <div className="relative z-10 ml-auto flex h-full w-80 max-w-[88vw] flex-col bg-white">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-5">
+              <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-ink)]">
                 Filtros
               </span>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Fechar filtros"
-                className="p-1 text-neutral-500 hover:text-neutral-950"
+                className="flex h-9 w-9 items-center justify-center text-neutral-500 hover:text-[var(--color-ink)]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6">{filterPanel}</div>
-            <div className="sticky bottom-0 border-t border-neutral-200 bg-white p-4">
+            <div className="flex-1 overflow-y-auto p-6">{filterPanel}</div>
+            <div className="border-t border-[var(--color-border)] bg-white p-4">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="w-full bg-neutral-950 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white hover:bg-neutral-800 transition-colors"
+                className="h-12 w-full bg-[var(--color-ink)] text-xs font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:bg-neutral-800"
               >
-                Ver {total} {total === 1 ? "peça" : "peças"}
+                Ver {displayedTotal} {displayedTotal === 1 ? "peça" : "peças"}
               </button>
             </div>
           </div>

@@ -128,6 +128,7 @@ export async function getCartState(): Promise<CartStateDTO> {
       name: item.product.name,
       image: item.product.images[0]?.url ?? null,
       size: item.size,
+      color: item.color || (item.product.colors[0] ?? "Preto"),
       quantity: item.quantity,
       unitPrice,
       originalPrice,
@@ -177,7 +178,12 @@ export async function getCartState(): Promise<CartStateDTO> {
   };
 }
 
-export async function addToCart(productId: string, size: string, quantity: number) {
+export async function addToCart(
+  productId: string,
+  size: string,
+  quantity: number,
+  color = ""
+) {
   const product = await prisma.product.findFirst({
     where: { id: productId, isActive: true },
     include: {
@@ -191,6 +197,8 @@ export async function addToCart(productId: string, size: string, quantity: numbe
   if (!product) {
     throw new Error("Produto não encontrado ou indisponível.");
   }
+
+  const normalizedColor = color.trim() || product.colors[0] || "Preto";
 
   const sizeEntry = product.sizes[0];
   if (!sizeEntry) {
@@ -212,10 +220,11 @@ export async function addToCart(productId: string, size: string, quantity: numbe
 
   const existingItem = await prisma.cartItem.findUnique({
     where: {
-      cartId_productId_size: {
+      cartId_productId_size_color: {
         cartId: cart.id,
         productId,
         size,
+        color: normalizedColor,
       },
     },
   });
@@ -236,6 +245,7 @@ export async function addToCart(productId: string, size: string, quantity: numbe
         cartId: cart.id,
         productId,
         size,
+        color: normalizedColor,
         quantity: nextQty,
       },
     });
@@ -369,7 +379,10 @@ export async function mergeGuestCartToUser(userId: string) {
 
   for (const guestItem of guestCart.items) {
     const existing = userCart.items.find(
-      (i) => i.productId === guestItem.productId && i.size === guestItem.size
+      (i) =>
+        i.productId === guestItem.productId &&
+        i.size === guestItem.size &&
+        i.color === guestItem.color
     );
     if (existing) {
       await prisma.cartItem.update({
@@ -382,6 +395,7 @@ export async function mergeGuestCartToUser(userId: string) {
           cartId: userCart.id,
           productId: guestItem.productId,
           size: guestItem.size,
+          color: guestItem.color,
           quantity: guestItem.quantity,
         },
       });

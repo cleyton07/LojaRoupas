@@ -38,6 +38,11 @@ export function slugify(text: string): string {
     .replace(/-+/g, "-");
 }
 
+export function formatWhatsAppUrl(phoneDigits: string, message: string): string {
+  const cleaned = phoneDigits.replace(/\D/g, "");
+  return `https://wa.me/${cleaned}?text=${encodeURIComponent(message)}`;
+}
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Aguardando pagamento",
   PAYMENT_APPROVED: "Pagamento aprovado",
@@ -57,9 +62,10 @@ export const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  PIX: "PIX",
-  CREDIT_CARD: "Cartão de Crédito",
-  BOLETO: "Boleto Bancário",
+  WHATSAPP: "Combinar no WhatsApp",
+  PIX: "PIX (via WhatsApp)",
+  CREDIT_CARD: "Cartão de Crédito (via WhatsApp)",
+  BOLETO: "Boleto Bancário (via WhatsApp)",
 };
 
 export function cn(...classes: Array<string | false | null | undefined>): string {

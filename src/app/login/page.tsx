@@ -138,7 +138,7 @@ function LoginFormContent() {
     <div className="mx-auto max-w-md px-4 py-16 sm:py-24">
       <div className="border border-neutral-200 bg-white p-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-neutral-500">
-          CONTA SEV7N
+          CONTA JJM STORE
         </p>
         <h1 className="mt-2 font-display text-2xl font-bold uppercase tracking-[0.14em] text-neutral-950">
           {mode === "login" && "Entrar"}
@@ -186,7 +186,7 @@ function LoginFormContent() {
         ) : null}
 
         {info ? (
-          <div className="mt-5 border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+          <div className="mt-5 border border-[var(--color-accent)]/30 bg-[var(--color-accent-soft)] p-3 text-xs text-[var(--color-accent)]">
             {info}
           </div>
         ) : null}

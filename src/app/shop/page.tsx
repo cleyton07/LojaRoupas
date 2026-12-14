@@ -5,22 +5,35 @@ import { ShopCatalogClient } from "@/components/shop/ShopCatalogClient";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Shop — Catálogo Completo",
-  description:
-    "Explore todo o catálogo SEV7N: camisetas oversized, hoodies 420gsm, calças cargo, bermudas urbanas e headwear minimalista.",
-};
-
 interface ShopPageProps {
   searchParams: Promise<{
     category?: string;
     size?: string;
+    color?: string;
     maxPrice?: string;
     minPrice?: string;
     sort?: "newest" | "price_asc" | "price_desc" | "best_sellers";
     q?: string;
     page?: string;
   }>;
+}
+
+export async function generateMetadata({ searchParams }: ShopPageProps): Promise<Metadata> {
+  const sp = await searchParams;
+  const categoryLabel = sp.category
+    ? sp.category.charAt(0).toUpperCase() + sp.category.slice(1)
+    : null;
+  const title = categoryLabel
+    ? `${categoryLabel} — Catálogo JJM STORE`
+    : sp.q
+      ? `Busca: "${sp.q}" — Catálogo JJM STORE`
+      : "Shop — Catálogo Completo";
+
+  return {
+    title,
+    description:
+      "Explore todo o catálogo JJM STORE: camisetas oversized, hoodies 420gsm, calças cargo, bermudas urbanas e headwear minimalista.",
+  };
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
@@ -57,13 +70,13 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10 lg:py-16">
       <div className="mb-10">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-neutral-500">
-          SEV7N CATÁLOGO
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--color-ink-muted)]">
+          JJM STORE CATÁLOGO
         </p>
-        <h1 className="mt-2 font-display text-3xl font-bold uppercase tracking-[0.14em] text-neutral-950 sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl font-bold uppercase tracking-[0.14em] text-[var(--color-ink)] sm:text-4xl">
           SHOP ALL
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600">
+        <p className="mt-2 max-w-xl text-sm text-[var(--color-ink-secondary)]">
           Peças projetadas com caimento preciso, algodão de alta gramatura e estética urbana
           atemporal.
         </p>
@@ -73,7 +86,11 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         fallback={
           <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="aspect-[3/4] animate-pulse bg-neutral-100" />
+              <div key={n} className="space-y-3">
+                <div className="aspect-[4/5] animate-skeleton bg-[var(--color-surface)]" />
+                <div className="h-3.5 w-2/3 animate-skeleton bg-[var(--color-surface)]" />
+                <div className="h-3 w-1/3 animate-skeleton bg-[var(--color-surface)]" />
+              </div>
             ))}
           </div>
         }

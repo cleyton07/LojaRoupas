@@ -185,6 +185,7 @@ async function main() {
       isFeatured: true,
       isBestSeller: true,
       dropTag: "DROP 01",
+      colors: ["Off-White"],
       images: [
         { url: IMAGE_PATHS.oversizedWhite, alt: "SEV7N Oversized White frente", isPrimary: true },
         { url: IMAGE_PATHS.campaignLookbook, alt: "SEV7N Oversized White lookbook", isPrimary: false },
@@ -210,6 +211,7 @@ async function main() {
       isFeatured: true,
       isBestSeller: false,
       dropTag: "DROP 01",
+      colors: ["Grafite"],
       images: [
         { url: IMAGE_PATHS.essentialTee, alt: "SEV7N Essential Tee frente", isPrimary: true },
       ],
@@ -333,6 +335,7 @@ async function main() {
         isFeatured: item.isFeatured,
         isBestSeller: item.isBestSeller,
         dropTag: item.dropTag,
+        colors: (item as { colors?: string[] }).colors ?? ["Preto"],
         images: {
           create: item.images.map((img, idx) => ({
             url: img.url,
@@ -457,6 +460,25 @@ async function main() {
       });
     }
   }
+
+  // 6. Store settings
+  await prisma.storeSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      storeName: "JJM STORE",
+      whatsappNumber: "5511999990000",
+      contactEmail: "contato@sev7n.com.br",
+      instagramHandle: "@JJM.STORE",
+      pickupAddress: "Rua Bela Cintra, 1240 — Consolação, São Paulo - SP",
+      announcementText:
+        "FRETE GRÁTIS ACIMA DE R$ 499 • CUPOM SEV7N10 — 10% NO PRIMEIRO PEDIDO",
+      freeShippingThreshold: 499,
+      standardShippingCost: 24.9,
+      expressShippingCost: 44.9,
+    },
+  });
 
   console.log("Seed completed successfully.");
   console.log("Admin credentials:", adminUser.email, "| password: Sev7n@Admin2026");

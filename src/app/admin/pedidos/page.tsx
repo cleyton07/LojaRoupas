@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, MessageCircle } from "lucide-react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { Modal } from "@/components/ui/Modal";
 import {
   formatBRL,
   formatDateTimeBR,
+  formatWhatsAppUrl,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_STYLES,
   PAYMENT_METHOD_LABELS,
@@ -36,12 +37,14 @@ interface AdminOrder {
   paymentStatus: string;
   status: OrderStatus;
   couponCode: string | null;
+  notes: string | null;
   createdAt: string;
   items: Array<{
     id: string;
     productName: string;
     sku: string;
     size: string;
+    color: string | null;
     quantity: number;
     unitPrice: number;
     totalPrice: number;
@@ -184,20 +187,44 @@ export default function AdminOrdersPage() {
                 <p className="mt-2 font-semibold text-neutral-950">{selectedOrder.customerName}</p>
                 <p className="text-neutral-600">{selectedOrder.customerEmail}</p>
                 {selectedOrder.customerPhone ? (
-                  <p className="text-neutral-600">{selectedOrder.customerPhone}</p>
+                  <div className="mt-1 flex items-center gap-3">
+                    <span className="text-neutral-600">{selectedOrder.customerPhone}</span>
+                    <a
+                      href={formatWhatsAppUrl(
+                        selectedOrder.customerPhone.startsWith("55")
+                          ? selectedOrder.customerPhone
+                          : `55${selectedOrder.customerPhone}`,
+                        `Olá ${selectedOrder.customerName}! Sobre seu pedido #${selectedOrder.orderNumber}:`
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" /> Chamar
+                    </a>
+                  </div>
                 ) : null}
               </div>
               <div className="border border-neutral-200 p-4">
-                <p className="font-semibold uppercase tracking-wider text-neutral-500">Entrega</p>
+                <p className="font-semibold uppercase tracking-wider text-neutral-500">
+                  {selectedOrder.shippingMethod === "PICKUP" ? "Retirada na Loja" : "Entrega"}
+                </p>
                 <p className="mt-2 text-neutral-800">
-                  {selectedOrder.shippingStreet}, {selectedOrder.shippingNumber}
+                  {selectedOrder.shippingStreet}
+                  {selectedOrder.shippingMethod !== "PICKUP"
+                    ? `, ${selectedOrder.shippingNumber}`
+                    : ""}
                   {selectedOrder.shippingComplement ? ` — ${selectedOrder.shippingComplement}` : ""}
                 </p>
-                <p className="text-neutral-600">
-                  {selectedOrder.shippingNeighborhood} — {selectedOrder.shippingCity}/
-                  {selectedOrder.shippingState}
-                </p>
-                <p className="text-neutral-500">CEP: {selectedOrder.shippingZip}</p>
+                {selectedOrder.shippingMethod !== "PICKUP" ? (
+                  <>
+                    <p className="text-neutral-600">
+                      {selectedOrder.shippingNeighborhood} — {selectedOrder.shippingCity}/
+                      {selectedOrder.shippingState}
+                    </p>
+                    <p className="text-neutral-500">CEP: {selectedOrder.shippingZip}</p>
+                  </>
+                ) : null}
               </div>
             </div>
 
@@ -211,7 +238,8 @@ export default function AdminOrdersPage() {
                     <div>
                       <p className="font-semibold text-neutral-950">{item.productName}</p>
                       <p className="text-neutral-500">
-                        SKU: {item.sku} • Tam: {item.size} • Qtd: {item.quantity}
+                        SKU: {item.sku} • Tam: {item.size}
+                        {item.color ? ` • Cor: ${item.color}` : ""} • Qtd: {item.quantity}
                       </p>
                     </div>
                     <p className="font-semibold text-neutral-950">

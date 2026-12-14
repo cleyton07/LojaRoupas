@@ -78,6 +78,7 @@ export async function PATCH(
           isFeatured: data.isFeatured,
           isBestSeller: data.isBestSeller,
           dropTag: data.dropTag ?? null,
+          colors: data.colors,
           images: {
             create: data.images.map((img, idx) => ({
               url: img.url,

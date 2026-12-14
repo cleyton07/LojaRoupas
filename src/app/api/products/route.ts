@@ -9,6 +9,7 @@ export async function GET(request: NextRequest) {
     const sp = request.nextUrl.searchParams;
     const category = sp.get("category") ?? undefined;
     const size = sp.get("size") ?? undefined;
+    const color = sp.get("color") ?? undefined;
     const minPrice = sp.get("minPrice") ? Number(sp.get("minPrice")) : undefined;
     const maxPrice = sp.get("maxPrice") ? Number(sp.get("maxPrice")) : undefined;
     const sort = (sp.get("sort") as "newest" | "price_asc" | "price_desc" | "best_sellers" | null) ?? "newest";
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
     const result = await getCatalogProducts({
       category,
       size,
+      color,
       minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
       maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
       sort,
@@ -75,6 +77,7 @@ export async function POST(request: NextRequest) {
         isFeatured: data.isFeatured,
         isBestSeller: data.isBestSeller,
         dropTag: data.dropTag ?? null,
+        colors: data.colors,
         images: {
           create: data.images.map((img, idx) => ({
             url: img.url,

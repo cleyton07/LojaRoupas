@@ -4,20 +4,21 @@ import { CART_COOKIE_NAME } from "@/lib/auth";
 import { createPaymentIntent } from "@/lib/payment";
 import { calculateShippingCost } from "@/lib/shipping";
 import { computeCouponDiscount } from "@/services/cart";
+import { getStoreSettings } from "@/services/settings";
 import type { PaymentMethod } from "@/types";
 
 export interface CheckoutInput {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  shippingZip: string;
-  shippingStreet: string;
-  shippingNumber: string;
+  shippingZip?: string;
+  shippingStreet?: string;
+  shippingNumber?: string;
   shippingComplement?: string | null;
-  shippingNeighborhood: string;
-  shippingCity: string;
-  shippingState: string;
-  shippingMethod: "STANDARD" | "EXPRESS";
+  shippingNeighborhood?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingMethod: "STANDARD" | "EXPRESS" | "PICKUP";
   paymentMethod: PaymentMethod;
   notes?: string | null;
   saveAddress?: boolean;
@@ -40,31 +41,44 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
     throw new Error("Seu carrinho está vazio.");
   }
 
-  const cart = await prisma.cart.findFirst({
-    where: userId ? { userId } : { sessionId: sessionId! },
-    include: {
-      coupon: true,
-      items: {
-        include: {
-          product: {
-            include: {
-              images: {
-                orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
-                take: 1,
-              },
-              sizes: {
-                include: { inventory: true },
+  const [cart, settings] = await Promise.all([
+    prisma.cart.findFirst({
+      where: userId ? { userId } : { sessionId: sessionId! },
+      include: {
+        coupon: true,
+        items: {
+          include: {
+            product: {
+              include: {
+                images: {
+                  orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+                  take: 1,
+                },
+                sizes: {
+                  include: { inventory: true },
+                },
               },
             },
           },
         },
       },
-    },
-  });
+    }),
+    getStoreSettings(),
+  ]);
 
   if (!cart || cart.items.length === 0) {
     throw new Error("Seu carrinho está vazio.");
   }
+
+  const isPickup = input.shippingMethod === "PICKUP";
+  const finalShippingZip = isPickup ? "RETIRADA" : (input.shippingZip ?? "").trim();
+  const finalShippingStreet = isPickup
+    ? `Retirada na Loja — ${settings.pickupAddress}`
+    : (input.shippingStreet ?? "").trim();
+  const finalShippingNumber = isPickup ? "S/N" : (input.shippingNumber ?? "").trim();
+  const finalShippingNeighborhood = isPickup ? "Loja Física" : (input.shippingNeighborhood ?? "").trim();
+  const finalShippingCity = isPickup ? "Retirada" : (input.shippingCity ?? "").trim();
+  const finalShippingState = isPickup ? "SP" : (input.shippingState ?? "").trim().toUpperCase();
 
   const createdOrder = await prisma.$transaction(async (tx) => {
     let subtotal = 0;
@@ -75,6 +89,7 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
       productImage: string | null;
       sku: string;
       size: string;
+      color: string | null;
       quantity: number;
       unitPrice: number;
       totalPrice: number;
@@ -109,6 +124,7 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
         productImage: item.product.images[0]?.url ?? null,
         sku: item.product.sku,
         size: item.size,
+        color: item.color || item.product.colors[0] || "Preto",
         quantity: item.quantity,
         unitPrice,
         totalPrice,
@@ -138,7 +154,7 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
       }
     }
 
-    const shippingCost = calculateShippingCost(input.shippingMethod, subtotal);
+    const shippingCost = calculateShippingCost(input.shippingMethod, subtotal, settings);
     const total = Math.max(0, Math.round((subtotal - discount + shippingCost) * 100) / 100);
 
     // Decrement inventory atomically
@@ -178,7 +194,7 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
     });
 
     let addressId: string | null = null;
-    if (userId && input.saveAddress) {
+    if (userId && input.saveAddress && !isPickup) {
       const savedAddress = await tx.address.create({
         data: {
           userId,
@@ -186,13 +202,13 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
           label: "Entrega",
           recipientName: input.customerName,
           phone: input.customerPhone,
-          zipCode: input.shippingZip,
-          street: input.shippingStreet,
-          number: input.shippingNumber,
+          zipCode: finalShippingZip,
+          street: finalShippingStreet,
+          number: finalShippingNumber,
           complement: input.shippingComplement ?? null,
-          neighborhood: input.shippingNeighborhood,
-          city: input.shippingCity,
-          state: input.shippingState,
+          neighborhood: finalShippingNeighborhood,
+          city: finalShippingCity,
+          state: finalShippingState,
         },
       });
       addressId = savedAddress.id;
@@ -207,19 +223,20 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
         customerName: input.customerName,
         customerEmail: input.customerEmail,
         customerPhone: input.customerPhone,
-        shippingZip: input.shippingZip,
-        shippingStreet: input.shippingStreet,
-        shippingNumber: input.shippingNumber,
-        shippingComplement: input.shippingComplement ?? null,
-        shippingNeighborhood: input.shippingNeighborhood,
-        shippingCity: input.shippingCity,
-        shippingState: input.shippingState,
+        shippingZip: finalShippingZip,
+        shippingStreet: finalShippingStreet,
+        shippingNumber: finalShippingNumber,
+        shippingComplement: isPickup ? null : (input.shippingComplement ?? null),
+        shippingNeighborhood: finalShippingNeighborhood,
+        shippingCity: finalShippingCity,
+        shippingState: finalShippingState,
         shippingMethod: input.shippingMethod,
         shippingCost,
         subtotal,
         discount,
         total,
         paymentMethod: input.paymentMethod,
+        paymentProvider: "WHATSAPP_DIRECT",
         paymentStatus: "PENDING",
         status: "PENDING_PAYMENT",
         couponId,
@@ -278,10 +295,22 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
       subtotal: Number(finalOrder.subtotal),
       discount: Number(finalOrder.discount),
       shippingCost: Number(finalOrder.shippingCost),
+      shippingMethod: finalOrder.shippingMethod,
       total: Number(finalOrder.total),
       paymentMethod: finalOrder.paymentMethod,
       paymentProvider: finalOrder.paymentProvider,
       paymentExternalId: finalOrder.paymentExternalId,
+      customerName: finalOrder.customerName,
+      customerPhone: finalOrder.customerPhone,
+      shippingStreet: finalOrder.shippingStreet,
+      shippingNumber: finalOrder.shippingNumber,
+      shippingComplement: finalOrder.shippingComplement,
+      shippingNeighborhood: finalOrder.shippingNeighborhood,
+      shippingCity: finalOrder.shippingCity,
+      shippingState: finalOrder.shippingState,
+      shippingZip: finalOrder.shippingZip,
+      couponCode: finalOrder.couponCode,
+      notes: finalOrder.notes,
       createdAt: finalOrder.createdAt.toISOString(),
       items: finalOrder.items.map((i) => ({
         ...i,
@@ -290,5 +319,8 @@ export async function createOrderFromCart(input: CheckoutInput, userId: string |
       })),
     },
     payment,
+    whatsappNumber: settings.whatsappNumber,
+    storeName: settings.storeName,
+    pickupAddress: settings.pickupAddress,
   };
 }

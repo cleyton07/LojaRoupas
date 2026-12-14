@@ -8,7 +8,7 @@ export type OrderStatus =
   | "DELIVERED"
   | "CANCELLED";
 
-export type PaymentMethod = "PIX" | "CREDIT_CARD" | "BOLETO";
+export type PaymentMethod = "WHATSAPP" | "PIX" | "CREDIT_CARD" | "BOLETO";
 
 export type DiscountType = "PERCENTAGE" | "FIXED";
 
@@ -60,6 +60,7 @@ export interface ProductDTO {
   isFeatured: boolean;
   isBestSeller: boolean;
   dropTag: string | null;
+  colors: string[];
   images: ProductImageDTO[];
   sizes: ProductSizeDTO[];
   totalStock: number;
@@ -73,6 +74,7 @@ export interface CartItemDTO {
   name: string;
   image: string | null;
   size: string;
+  color: string;
   quantity: number;
   unitPrice: number;
   originalPrice: number;
@@ -101,4 +103,16 @@ export interface SessionUserDTO {
   name: string;
   phone: string | null;
   role: UserRole;
+}
+
+export interface StoreSettingsDTO {
+  storeName: string;
+  whatsappNumber: string;
+  contactEmail: string;
+  instagramHandle: string;
+  pickupAddress: string;
+  announcementText: string;
+  freeShippingThreshold: number;
+  standardShippingCost: number;
+  expressShippingCost: number;
 }

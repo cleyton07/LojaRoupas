@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Permissão Administrativa Necessária
         </h1>
         <p className="mt-3 text-sm text-neutral-600">
-          Esta área é exclusiva para administradores da SEV7N.
+          Esta área é exclusiva para administradores da JJM STORE.
         </p>
         <Link
           href="/"

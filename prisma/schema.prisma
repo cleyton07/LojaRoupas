@@ -22,6 +22,7 @@ enum OrderStatus {
 }
 
 enum PaymentMethod {
+  WHATSAPP
   PIX
   CREDIT_CARD
   BOLETO
@@ -96,6 +97,7 @@ model Product {
   isFeatured   Boolean  @default(false)
   isBestSeller Boolean  @default(false)
   dropTag      String?
+  colors       String[] @default(["Preto"])
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -164,6 +166,7 @@ model CartItem {
   cartId    String
   productId String
   size      String
+  color     String   @default("")
   quantity  Int      @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -171,7 +174,7 @@ model CartItem {
   cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@unique([cartId, productId, size])
+  @@unique([cartId, productId, size, color])
   @@index([cartId])
 }
 
@@ -272,6 +275,7 @@ model OrderItem {
   productImage String?
   sku          String
   size         String
+  color        String?
   quantity     Int
   unitPrice    Decimal @db.Decimal(10, 2)
   totalPrice   Decimal @db.Decimal(10, 2)
@@ -286,4 +290,18 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+model StoreSettings {
+  id                    String   @id @default("default")
+  storeName             String   @default("JJM STORE")
+  whatsappNumber        String   @default("5511999990000")
+  contactEmail          String   @default("contato@sev7n.com.br")
+  instagramHandle       String   @default("@JJM.STORE")
+  pickupAddress         String   @default("Rua Bela Cintra, 1240 — Consolação, São Paulo - SP")
+  announcementText      String   @default("FRETE GRÁTIS ACIMA DE R$ 499 • CUPOM SEV7N10 — 10% NO PRIMEIRO PEDIDO")
+  freeShippingThreshold Decimal  @default(499) @db.Decimal(10, 2)
+  standardShippingCost  Decimal  @default(24.9) @db.Decimal(10, 2)
+  expressShippingCost   Decimal  @default(44.9) @db.Decimal(10, 2)
+  updatedAt             DateTime @updatedAt
 }

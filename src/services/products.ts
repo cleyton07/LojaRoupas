@@ -49,6 +49,7 @@ export function serializeProduct(p: ProductWithRelations): ProductDTO {
     isFeatured: p.isFeatured,
     isBestSeller: p.isBestSeller,
     dropTag: p.dropTag,
+    colors: p.colors.length > 0 ? p.colors : ["Preto"],
     images: p.images.map((img) => ({
       id: img.id,
       url: img.url,
@@ -65,6 +66,7 @@ export function serializeProduct(p: ProductWithRelations): ProductDTO {
 export interface CatalogQueryParams {
   category?: string;
   size?: string;
+  color?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: "newest" | "price_asc" | "price_desc" | "best_sellers";
@@ -102,6 +104,12 @@ export async function getCatalogProducts(params: CatalogQueryParams = {}) {
 
   if (params.dropTag) {
     where.dropTag = params.dropTag;
+  }
+
+  if (params.color) {
+    where.colors = {
+      has: params.color,
+    };
   }
 
   if (params.size) {

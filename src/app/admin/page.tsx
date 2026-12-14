@@ -56,7 +56,7 @@ export default function AdminDashboardPage() {
   if (loading) {
     return (
       <div>
-        <AdminHeader title="Dashboard" subtitle="Visão geral da operação SEV7N" />
+        <AdminHeader title="Dashboard" subtitle="Visão geral da operação JJM STORE" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="h-28 animate-pulse border border-neutral-200 bg-white" />

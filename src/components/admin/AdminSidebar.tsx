@@ -10,6 +10,7 @@ import {
   Users,
   FolderTree,
   Ticket,
+  Settings,
   ArrowLeft,
 } from "lucide-react";
 
@@ -20,6 +21,7 @@ const ADMIN_LINKS = [
   { href: "/admin/clientes", label: "Clientes", Icon: Users },
   { href: "/admin/categorias", label: "Categorias", Icon: FolderTree },
   { href: "/admin/cupons", label: "Cupons", Icon: Ticket },
+  { href: "/admin/configuracoes", label: "Configurações", Icon: Settings },
 ];
 
 export function AdminSidebar() {
@@ -29,7 +31,7 @@ export function AdminSidebar() {
     <aside className="w-full border-b border-neutral-200 bg-neutral-950 text-white lg:min-h-[calc(100vh-105px)] lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
       <div className="p-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-neutral-400">
-          SEV7N BACKOFFICE
+          JJM STORE BACKOFFICE
         </p>
         <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.18em]">
           ADMIN

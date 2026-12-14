@@ -11,7 +11,7 @@ export function AdminHeader({ title, subtitle, action }: AdminHeaderProps) {
     <div className="mb-8 flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-end">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-neutral-500">
-          GESTÃO SEV7N
+          GESTÃO JJM STORE
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold uppercase tracking-[0.12em] text-neutral-950">
           {title}

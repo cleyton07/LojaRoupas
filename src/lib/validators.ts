@@ -38,6 +38,7 @@ export const addressSchema = z.object({
 export const cartAddSchema = z.object({
   productId: z.string().min(1),
   size: z.string().min(1),
+  color: z.string().max(40).optional().default(""),
   quantity: z.number().int().min(1).max(20).default(1),
 });
 
@@ -50,28 +51,78 @@ export const couponApplySchema = z.object({
   code: z.string().min(2).max(40).transform((v) => v.toUpperCase().trim()),
 });
 
-export const checkoutSchema = z.object({
-  customerName: z.string().min(2, "Informe seu nome completo."),
-  customerEmail: z.string().email("Informe um e-mail válido.").transform((v) => v.toLowerCase().trim()),
-  customerPhone: z.string().min(8, "Informe um telefone válido."),
-  shippingZip: z.string().min(8, "CEP inválido."),
-  shippingStreet: z.string().min(2, "Informe o endereço."),
-  shippingNumber: z.string().min(1, "Informe o número."),
-  shippingComplement: z.string().optional().nullable(),
-  shippingNeighborhood: z.string().min(2, "Informe o bairro."),
-  shippingCity: z.string().min(2, "Informe a cidade."),
-  shippingState: z.string().length(2, "Informe a UF com 2 letras.").transform((v) => v.toUpperCase()),
-  shippingMethod: z.enum(["STANDARD", "EXPRESS"]),
-  paymentMethod: z.enum(["PIX", "CREDIT_CARD", "BOLETO"]),
-  notes: z.string().max(400).optional().nullable(),
-  saveAddress: z.boolean().optional(),
-});
+export const checkoutSchema = z
+  .object({
+    customerName: z.string().min(2, "Informe seu nome completo."),
+    customerEmail: z
+      .string()
+      .email("Informe um e-mail válido.")
+      .transform((v) => v.toLowerCase().trim()),
+    customerPhone: z.string().min(8, "Informe um telefone / WhatsApp válido."),
+    shippingZip: z.string().optional().default(""),
+    shippingStreet: z.string().optional().default(""),
+    shippingNumber: z.string().optional().default(""),
+    shippingComplement: z.string().optional().nullable(),
+    shippingNeighborhood: z.string().optional().default(""),
+    shippingCity: z.string().optional().default(""),
+    shippingState: z.string().optional().default(""),
+    shippingMethod: z.enum(["STANDARD", "EXPRESS", "PICKUP"]),
+    paymentMethod: z.enum(["WHATSAPP", "PIX", "CREDIT_CARD", "BOLETO"]).default("WHATSAPP"),
+    notes: z.string().max(400).optional().nullable(),
+    saveAddress: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.shippingMethod !== "PICKUP") {
+      if (data.shippingZip.replace(/\D/g, "").length < 8) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingZip"],
+          message: "Informe um CEP válido com 8 dígitos.",
+        });
+      }
+      if (data.shippingStreet.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingStreet"],
+          message: "Informe a rua ou avenida.",
+        });
+      }
+      if (data.shippingNumber.trim().length < 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingNumber"],
+          message: "Informe o número.",
+        });
+      }
+      if (data.shippingNeighborhood.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingNeighborhood"],
+          message: "Informe o bairro.",
+        });
+      }
+      if (data.shippingCity.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingCity"],
+          message: "Informe a cidade.",
+        });
+      }
+      if (data.shippingState.trim().length !== 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shippingState"],
+          message: "Informe a UF com 2 letras.",
+        });
+      }
+    }
+  });
 
 export const productInputSchema = z.object({
   name: z.string().min(2, "Nome obrigatório."),
   slug: z.string().min(2, "Slug obrigatório."),
   sku: z.string().min(2, "SKU obrigatório."),
-  description: z.string().min(10, "Descrição obrigatória."),
+  description: z.string().min(10, "Descrição obrigatória (mín. 10 caracteres)."),
   fabricInfo: z.string().optional().nullable(),
   fitInfo: z.string().optional().nullable(),
   price: z.number().positive("Preço deve ser positivo."),
@@ -81,6 +132,7 @@ export const productInputSchema = z.object({
   isFeatured: z.boolean().default(false),
   isBestSeller: z.boolean().default(false),
   dropTag: z.string().optional().nullable(),
+  colors: z.array(z.string().min(1)).min(1, "Informe ao menos uma cor.").default(["Preto"]),
   images: z
     .array(
       z.object({
@@ -133,4 +185,19 @@ export const orderStatusUpdateSchema = z.object({
 
 export const newsletterSchema = z.object({
   email: z.string().email("Informe um e-mail válido.").transform((v) => v.toLowerCase().trim()),
+});
+
+export const storeSettingsSchema = z.object({
+  storeName: z.string().min(2, "Nome da loja obrigatório.").max(60),
+  whatsappNumber: z
+    .string()
+    .min(10, "Informe o WhatsApp com DDI e DDD (ex: 5511999990000).")
+    .transform((v) => v.replace(/\D/g, "")),
+  contactEmail: z.string().email("E-mail de contato inválido."),
+  instagramHandle: z.string().min(2, "Informe o @ do Instagram.").max(60),
+  pickupAddress: z.string().min(5, "Informe o endereço para retirada.").max(200),
+  announcementText: z.string().min(2, "Informe o texto da barra superior.").max(200),
+  freeShippingThreshold: z.number().min(0),
+  standardShippingCost: z.number().min(0),
+  expressShippingCost: z.number().min(0),
 });

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   LogOut,
@@ -16,6 +17,8 @@ import {
   CheckCircle2,
   Truck,
   Circle,
+  Heart,
+  ArrowRight,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import {
@@ -61,19 +64,20 @@ interface AccountAddress {
 }
 
 const STATUS_ICONS: Record<OrderStatus, React.ReactNode> = {
-  PENDING_PAYMENT: <Clock className="h-4 w-4 text-amber-500" />,
-  PAYMENT_APPROVED: <CheckCircle2 className="h-4 w-4 text-blue-500" />,
-  PREPARING: <Circle className="h-4 w-4 text-purple-500" />,
-  SHIPPED: <Truck className="h-4 w-4 text-indigo-500" />,
-  DELIVERED: <CheckCircle2 className="h-4 w-4 text-emerald-600" />,
-  CANCELLED: <Circle className="h-4 w-4 text-red-500" />,
+  PENDING_PAYMENT: <Clock className="h-4 w-4 text-amber-600" />,
+  PAYMENT_APPROVED: <CheckCircle2 className="h-4 w-4 text-[var(--color-accent)]" />,
+  PREPARING: <Circle className="h-4 w-4 text-neutral-700" />,
+  SHIPPED: <Truck className="h-4 w-4 text-neutral-900" />,
+  DELIVERED: <CheckCircle2 className="h-4 w-4 text-[var(--color-accent)]" />,
+  CANCELLED: <Circle className="h-4 w-4 text-[var(--color-danger)]" />,
 };
 
 export default function AccountPage() {
   const router = useRouter();
-  const { user, authLoading, logout, refreshUser, notify } = useStore();
+  const { user, authLoading, logout, refreshUser, notify, wishlist, removeWishlistItem } =
+    useStore();
 
-  const [tab, setTab] = useState<"orders" | "profile" | "addresses">("orders");
+  const [tab, setTab] = useState<"orders" | "favorites" | "profile" | "addresses">("orders");
   const [orders, setOrders] = useState<AccountOrder[]>([]);
   const [addresses, setAddresses] = useState<AccountAddress[]>([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -193,7 +197,6 @@ export default function AccountPage() {
     }
   };
 
-  /* Avatar initials */
   const initials = user?.name
     ? user.name
         .split(" ")
@@ -206,10 +209,10 @@ export default function AccountPage() {
   if (authLoading || loadingData) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
-        <div className="mb-8 h-24 animate-skeleton rounded-sm bg-neutral-100" />
+        <div className="mb-8 h-24 animate-skeleton bg-[var(--color-surface)]" />
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="h-48 animate-skeleton bg-neutral-100 lg:col-span-3" />
-          <div className="h-48 animate-skeleton bg-neutral-100 lg:col-span-9" />
+          <div className="h-48 animate-skeleton bg-[var(--color-surface)] lg:col-span-3" />
+          <div className="h-48 animate-skeleton bg-[var(--color-surface)] lg:col-span-9" />
         </div>
       </div>
     );
@@ -217,6 +220,7 @@ export default function AccountPage() {
 
   const NAV_TABS = [
     { id: "orders" as const, label: "Meus Pedidos", Icon: Package, count: orders.length },
+    { id: "favorites" as const, label: "Favoritos", Icon: Heart, count: wishlist.length },
     { id: "profile" as const, label: "Dados Pessoais", Icon: User, count: null },
     { id: "addresses" as const, label: "Endereços", Icon: MapPin, count: addresses.length },
   ];
@@ -224,21 +228,20 @@ export default function AccountPage() {
   return (
     <div className="min-h-screen bg-white">
       <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
-        {/* ── Account Header ─────────────────────────── */}
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-neutral-200 pb-7 sm:flex-row sm:items-center">
+        {/* Header */}
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-7 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            {/* Avatar */}
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-neutral-950 font-display text-lg font-bold tracking-wide text-white">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-ink)] font-display text-lg font-bold tracking-wide text-white">
               {initials}
             </div>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-neutral-500">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--color-ink-muted)]">
                 ÁREA DO CLIENTE
               </p>
-              <h1 className="mt-0.5 font-display text-xl font-bold uppercase tracking-[0.08em] text-neutral-950 sm:text-2xl">
+              <h1 className="mt-0.5 font-display text-xl font-bold uppercase tracking-[0.08em] text-[var(--color-ink)] sm:text-2xl">
                 Olá, {user?.name.split(" ")[0]}
               </h1>
-              <p className="mt-0.5 text-xs text-neutral-500">{user?.email}</p>
+              <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">{user?.email}</p>
             </div>
           </div>
 
@@ -246,7 +249,7 @@ export default function AccountPage() {
             {user?.role === "ADMIN" ? (
               <Link
                 href="/admin"
-                className="flex items-center gap-1.5 border border-neutral-950 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-950 transition-colors hover:bg-neutral-950 hover:text-white"
+                className="flex h-10 items-center gap-1.5 border border-[var(--color-ink)] px-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Painel Admin
@@ -258,7 +261,7 @@ export default function AccountPage() {
                 await logout();
                 router.push("/");
               }}
-              className="inline-flex items-center gap-2 border border-neutral-300 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-700 transition-colors hover:border-red-600 hover:text-red-600"
+              className="inline-flex h-10 items-center gap-2 border border-[var(--color-border-strong)] px-4 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--color-ink-secondary)] transition-colors hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sair
@@ -267,37 +270,35 @@ export default function AccountPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* ── Sidebar Nav ────────────────────────────── */}
+          {/* Sidebar */}
           <aside className="lg:col-span-3">
-            {/* Mobile: Horizontal pills */}
-            <div className="flex gap-2 overflow-x-auto pb-2 lg:hidden">
+            <div className="scrollbar-none flex gap-2 overflow-x-auto pb-2 lg:hidden">
               {NAV_TABS.map(({ id, label, Icon, count }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`flex shrink-0 items-center gap-2 border px-4 py-2.5 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+                  className={`flex min-h-11 shrink-0 items-center gap-2 border px-4 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
                     tab === id
-                      ? "border-neutral-950 bg-neutral-950 text-white"
-                      : "border-neutral-200 text-neutral-700 hover:border-neutral-500"
+                      ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+                      : "border-[var(--color-border)] text-[var(--color-ink-secondary)] hover:border-[var(--color-ink)]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {label}
-                  {count !== null && count > 0 && (
+                  {count !== null && count > 0 ? (
                     <span
-                      className={`flex h-4 min-w-4 items-center justify-center rounded-full text-[9px] font-bold ${
-                        tab === id ? "bg-white text-neutral-950" : "bg-neutral-950 text-white"
+                      className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
+                        tab === id ? "bg-white text-[var(--color-ink)]" : "bg-[var(--color-ink)] text-white"
                       }`}
                     >
                       {count}
                     </span>
-                  )}
+                  ) : null}
                 </button>
               ))}
             </div>
 
-            {/* Desktop: Vertical nav */}
             <div className="hidden flex-col gap-1 lg:flex">
               {NAV_TABS.map(({ id, label, Icon, count }) => (
                 <button
@@ -306,8 +307,8 @@ export default function AccountPage() {
                   onClick={() => setTab(id)}
                   className={`flex items-center justify-between border px-4 py-3.5 text-left text-xs font-medium uppercase tracking-[0.16em] transition-colors ${
                     tab === id
-                      ? "border-neutral-950 bg-neutral-950 text-white"
-                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-500"
+                      ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+                      : "border-[var(--color-border)] bg-white text-[var(--color-ink-secondary)] hover:border-[var(--color-ink)]"
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -315,15 +316,17 @@ export default function AccountPage() {
                     {label}
                   </span>
                   <span className="flex items-center gap-2">
-                    {count !== null && count > 0 && (
+                    {count !== null && count > 0 ? (
                       <span
-                        className={`flex h-4 min-w-4 items-center justify-center rounded-full text-[9px] font-bold ${
-                          tab === id ? "bg-white text-neutral-950" : "bg-neutral-200 text-neutral-700"
+                        className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
+                          tab === id
+                            ? "bg-white text-[var(--color-ink)]"
+                            : "bg-neutral-200 text-[var(--color-ink)]"
                         }`}
                       >
                         {count}
                       </span>
-                    )}
+                    ) : null}
                     <ChevronRight className="h-3.5 w-3.5 opacity-40" />
                   </span>
                 </button>
@@ -331,34 +334,33 @@ export default function AccountPage() {
             </div>
           </aside>
 
-          {/* ── Main Panel ─────────────────────────────── */}
+          {/* Main Panel */}
           <div className="lg:col-span-9">
-            {/* ORDERS TAB */}
             {tab === "orders" ? (
               <div>
-                <div className="mb-5 flex items-center justify-between border-b border-neutral-200 pb-4">
-                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-neutral-950">
+                <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-4">
+                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
                     Histórico de Pedidos
                   </h2>
-                  <span className="font-mono text-xs text-neutral-500">
+                  <span className="font-mono text-xs text-[var(--color-ink-muted)]">
                     {orders.length} pedido{orders.length !== 1 ? "s" : ""}
                   </span>
                 </div>
 
                 {orders.length === 0 ? (
-                  <div className="border border-neutral-200 px-6 py-16 text-center">
-                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100">
+                  <div className="border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border)] bg-white">
                       <Package className="h-6 w-6 text-neutral-400" />
                     </div>
-                    <p className="font-display text-sm font-semibold uppercase tracking-[0.1em] text-neutral-950">
+                    <p className="font-display text-sm font-semibold uppercase tracking-[0.1em] text-[var(--color-ink)]">
                       Nenhum pedido ainda
                     </p>
-                    <p className="mt-1.5 text-xs text-neutral-500">
-                      Sua história de compras aparecerá aqui.
+                    <p className="mt-1.5 text-xs text-[var(--color-ink-secondary)]">
+                      Seus pedidos realizados aparecerão aqui.
                     </p>
                     <Link
                       href="/shop"
-                      className="mt-6 inline-flex h-10 items-center bg-neutral-950 px-6 text-[11px] font-medium uppercase tracking-[0.16em] text-white hover:bg-neutral-800 transition-colors"
+                      className="mt-6 inline-flex h-11 items-center bg-[var(--color-ink)] px-6 text-[11px] font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-neutral-800"
                     >
                       Explorar Loja
                     </Link>
@@ -366,19 +368,15 @@ export default function AccountPage() {
                 ) : (
                   <div className="space-y-4">
                     {orders.map((order) => (
-                      <div
-                        key={order.id}
-                        className="border border-neutral-200 transition-shadow hover:shadow-sm"
-                      >
-                        {/* Order header */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-5 py-4">
+                      <div key={order.id} className="border border-[var(--color-border)]">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4">
                           <div className="flex items-center gap-3">
                             {STATUS_ICONS[order.status]}
                             <div>
-                              <p className="font-mono text-xs font-semibold text-neutral-950">
+                              <p className="font-mono text-xs font-semibold text-[var(--color-ink)]">
                                 PEDIDO #{order.orderNumber}
                               </p>
-                              <p className="mt-0.5 text-[10px] text-neutral-500">
+                              <p className="mt-0.5 text-[10px] text-[var(--color-ink-muted)]">
                                 {formatDateBR(order.createdAt)} •{" "}
                                 {PAYMENT_METHOD_LABELS[order.paymentMethod]} •{" "}
                                 {order.shippingCity}/{order.shippingState}
@@ -394,30 +392,31 @@ export default function AccountPage() {
                           </span>
                         </div>
 
-                        {/* Order items */}
                         <div className="px-5 py-4">
                           <ul className="space-y-2">
                             {order.items.map((item) => (
                               <li
                                 key={item.id}
-                                className="flex items-center justify-between text-xs text-neutral-700"
+                                className="flex items-center justify-between text-xs text-[var(--color-ink-secondary)]"
                               >
                                 <span>
-                                  <span className="font-semibold">{item.quantity}×</span>{" "}
+                                  <span className="font-semibold text-[var(--color-ink)]">
+                                    {item.quantity}×
+                                  </span>{" "}
                                   {item.productName}{" "}
-                                  <span className="font-mono text-neutral-500">
+                                  <span className="font-mono text-[var(--color-ink-muted)]">
                                     (Tam: {item.size})
                                   </span>
                                 </span>
-                                <span className="font-mono font-medium text-neutral-950">
+                                <span className="font-mono font-medium text-[var(--color-ink)]">
                                   {formatBRL(item.totalPrice)}
                                 </span>
                               </li>
                             ))}
                           </ul>
-                          <div className="mt-3 flex justify-between border-t border-neutral-100 pt-3 text-sm font-bold text-neutral-950">
+                          <div className="mt-3 flex justify-between border-t border-[var(--color-border)] pt-3 text-sm font-bold text-[var(--color-ink)]">
                             <span>Total</span>
-                            <span>{formatBRL(order.total)}</span>
+                            <span className="font-mono">{formatBRL(order.total)}</span>
                           </div>
                         </div>
                       </div>
@@ -427,18 +426,112 @@ export default function AccountPage() {
               </div>
             ) : null}
 
-            {/* PROFILE TAB */}
+            {tab === "favorites" ? (
+              <div>
+                <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-4">
+                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
+                    Meus Favoritos
+                  </h2>
+                  <span className="font-mono text-xs text-[var(--color-ink-muted)]">
+                    {wishlist.length} {wishlist.length === 1 ? "item" : "itens"}
+                  </span>
+                </div>
+
+                {wishlist.length === 0 ? (
+                  <div className="border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">
+                    <Heart className="mx-auto mb-3 h-7 w-7 text-neutral-400" />
+                    <p className="font-display text-sm font-semibold uppercase tracking-[0.1em] text-[var(--color-ink)]">
+                      Nenhum favorito salvo
+                    </p>
+                    <p className="mt-1.5 text-xs text-[var(--color-ink-secondary)]">
+                      Salve suas peças favoritas no catálogo para acompanhar por aqui.
+                    </p>
+                    <Link
+                      href="/shop"
+                      className="mt-6 inline-flex h-11 items-center bg-[var(--color-ink)] px-6 text-[11px] font-medium uppercase tracking-[0.16em] text-white"
+                    >
+                      Explorar Catálogo
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {wishlist.map((item) => {
+                      const displayPrice = item.promoPrice ?? item.price;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex flex-col border border-[var(--color-border)] bg-white p-3"
+                        >
+                          <Link
+                            href={`/produto/${item.slug}`}
+                            className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--color-surface)]"
+                          >
+                            {item.image ? (
+                              <Image
+                                src={item.image}
+                                alt={item.name}
+                                fill
+                                unoptimized={item.image.startsWith("http")}
+                                sizes="(max-width: 768px) 100vw, 240px"
+                                className="object-cover"
+                              />
+                            ) : null}
+                          </Link>
+                          <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
+                            <div>
+                              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-ink-muted)]">
+                                {item.categoryName}
+                              </p>
+                              <Link
+                                href={`/produto/${item.slug}`}
+                                className="mt-1 block font-display text-xs font-semibold uppercase tracking-wider text-[var(--color-ink)] hover:underline"
+                              >
+                                {item.name}
+                              </Link>
+                              <p className="mt-1 font-mono text-xs font-bold text-[var(--color-ink)]">
+                                {formatBRL(displayPrice)}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2.5">
+                              <Link
+                                href={`/produto/${item.slug}`}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-ink)] hover:underline"
+                              >
+                                Comprar <ArrowRight className="h-3 w-3" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => removeWishlistItem(item.id)}
+                                aria-label={`Remover ${item.name}`}
+                                className="p-1 text-neutral-400 hover:text-[var(--color-danger)]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
             {tab === "profile" ? (
               <div>
-                <div className="mb-5 border-b border-neutral-200 pb-4">
-                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-neutral-950">
+                <div className="mb-5 border-b border-[var(--color-border)] pb-4">
+                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
                     Dados Pessoais
                   </h2>
                 </div>
-                <form onSubmit={handleSaveProfile} className="max-w-lg border border-neutral-200 p-6 sm:p-8">
+                <form
+                  onSubmit={handleSaveProfile}
+                  className="max-w-lg border border-[var(--color-border)] p-6 sm:p-8"
+                >
                   <div className="space-y-4">
                     <div>
-                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-neutral-600">
+                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-[var(--color-ink-secondary)]">
                         Nome Completo
                       </label>
                       <input
@@ -446,25 +539,22 @@ export default function AccountPage() {
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="h-11 w-full border border-neutral-300 px-3.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none"
+                        className="h-11 w-full border border-[var(--color-border-strong)] px-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-neutral-600">
+                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-[var(--color-ink-secondary)]">
                         E-mail
                       </label>
                       <input
                         type="email"
                         disabled
                         value={user?.email ?? ""}
-                        className="h-11 w-full border border-neutral-200 bg-neutral-100 px-3.5 text-sm text-neutral-500 cursor-not-allowed"
+                        className="h-11 w-full cursor-not-allowed border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-sm text-[var(--color-ink-muted)]"
                       />
-                      <p className="mt-1 text-[10px] text-neutral-400">
-                        O e-mail não pode ser alterado por aqui.
-                      </p>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-neutral-600">
+                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-[var(--color-ink-secondary)]">
                         Telefone / WhatsApp
                       </label>
                       <input
@@ -472,7 +562,7 @@ export default function AccountPage() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="(11) 99999-9999"
-                        className="h-11 w-full border border-neutral-300 px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                        className="h-11 w-full border border-[var(--color-border-strong)] px-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                       />
                     </div>
                     <Button type="submit" loading={savingProfile}>
@@ -483,51 +573,49 @@ export default function AccountPage() {
               </div>
             ) : null}
 
-            {/* ADDRESSES TAB */}
             {tab === "addresses" ? (
               <div>
-                <div className="mb-5 flex items-center justify-between border-b border-neutral-200 pb-4">
-                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-neutral-950">
+                <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-4">
+                  <h2 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
                     Meus Endereços
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowAddressForm((p) => !p)}
-                    className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-950 underline underline-offset-4 hover:opacity-70"
+                    className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-ink)] underline underline-offset-4 hover:opacity-70"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Novo endereço
                   </button>
                 </div>
 
-                {/* Address cards */}
                 {addresses.length > 0 ? (
                   <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                     {addresses.map((addr) => (
                       <div
                         key={addr.id}
-                        className="relative flex flex-col justify-between border border-neutral-200 p-5 transition-shadow hover:shadow-sm"
+                        className="relative flex flex-col justify-between border border-[var(--color-border)] p-5"
                       >
-                        {addr.isDefault && (
-                          <span className="absolute right-3 top-3 bg-neutral-950 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-white">
+                        {addr.isDefault ? (
+                          <span className="absolute right-3 top-3 bg-[var(--color-ink)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-white">
                             Padrão
                           </span>
-                        )}
+                        ) : null}
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-950">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-ink)]">
                             {addr.label || "Endereço"}
                           </p>
-                          <p className="mt-2 text-sm font-medium text-neutral-900">
+                          <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">
                             {addr.recipientName}
                           </p>
-                          <p className="mt-1 text-xs text-neutral-600">
+                          <p className="mt-1 text-xs text-[var(--color-ink-secondary)]">
                             {addr.street}, {addr.number}
                             {addr.complement ? ` — ${addr.complement}` : ""}
                           </p>
-                          <p className="text-xs text-neutral-600">
+                          <p className="text-xs text-[var(--color-ink-secondary)]">
                             {addr.neighborhood}, {addr.city}/{addr.state}
                           </p>
-                          <p className="font-mono text-[10px] text-neutral-500">
+                          <p className="font-mono text-[10px] text-[var(--color-ink-muted)]">
                             CEP {addr.zipCode}
                           </p>
                         </div>
@@ -535,7 +623,7 @@ export default function AccountPage() {
                           type="button"
                           onClick={() => handleDeleteAddress(addr.id)}
                           aria-label="Excluir endereço"
-                          className="mt-4 flex items-center gap-1.5 self-start text-[11px] font-medium uppercase tracking-wider text-neutral-400 transition-colors hover:text-red-600"
+                          className="mt-4 flex items-center gap-1.5 self-start text-[11px] font-medium uppercase tracking-wider text-neutral-400 transition-colors hover:text-[var(--color-danger)]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Excluir
@@ -543,22 +631,21 @@ export default function AccountPage() {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  !showAddressForm && (
-                    <div className="mb-6 border border-neutral-200 px-6 py-10 text-center">
-                      <MapPin className="mx-auto mb-3 h-8 w-8 text-neutral-300" />
-                      <p className="text-sm text-neutral-500">Nenhum endereço salvo ainda.</p>
-                    </div>
-                  )
-                )}
+                ) : !showAddressForm ? (
+                  <div className="mb-6 border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-10 text-center">
+                    <MapPin className="mx-auto mb-3 h-8 w-8 text-neutral-300" />
+                    <p className="text-sm text-[var(--color-ink-secondary)]">
+                      Nenhum endereço salvo ainda.
+                    </p>
+                  </div>
+                ) : null}
 
-                {/* New Address Form */}
-                {showAddressForm && (
+                {showAddressForm ? (
                   <form
                     onSubmit={handleCreateAddress}
-                    className="border border-neutral-200 p-6 sm:p-7"
+                    className="border border-[var(--color-border)] p-6 sm:p-7"
                   >
-                    <h3 className="mb-5 flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-neutral-950">
+                    <h3 className="mb-5 flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
                       <Plus className="h-4 w-4" />
                       Adicionar Endereço
                     </h3>
@@ -569,7 +656,7 @@ export default function AccountPage() {
                           placeholder="Rótulo (ex: Casa)"
                           value={newAddress.label}
                           onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-4">
@@ -581,7 +668,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, recipientName: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -593,7 +680,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, zipCode: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-4">
@@ -605,7 +692,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, street: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -617,7 +704,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, number: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-4">
@@ -628,7 +715,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, complement: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -640,7 +727,7 @@ export default function AccountPage() {
                           onChange={(e) =>
                             setNewAddress({ ...newAddress, neighborhood: e.target.value })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -649,10 +736,8 @@ export default function AccountPage() {
                           required
                           placeholder="Cidade *"
                           value={newAddress.city}
-                          onChange={(e) =>
-                            setNewAddress({ ...newAddress, city: e.target.value })
-                          }
-                          className="h-10 w-full border border-neutral-300 px-3 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-xs text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                       <div className="sm:col-span-1">
@@ -668,7 +753,7 @@ export default function AccountPage() {
                               state: e.target.value.toUpperCase(),
                             })
                           }
-                          className="h-10 w-full border border-neutral-300 px-3 text-center text-xs uppercase text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                          className="h-11 w-full border border-[var(--color-border-strong)] px-3 text-center text-xs uppercase text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -679,13 +764,13 @@ export default function AccountPage() {
                       <button
                         type="button"
                         onClick={() => setShowAddressForm(false)}
-                        className="text-xs font-medium text-neutral-500 hover:text-neutral-950"
+                        className="text-xs font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]"
                       >
                         Cancelar
                       </button>
                     </div>
                   </form>
-                )}
+                ) : null}
               </div>
             ) : null}
           </div>

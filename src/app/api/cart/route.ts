@@ -31,7 +31,8 @@ export async function POST(request: NextRequest) {
     const cart = await addToCart(
       parsed.data.productId,
       parsed.data.size,
-      parsed.data.quantity
+      parsed.data.quantity,
+      parsed.data.color
     );
     return NextResponse.json({ cart });
   } catch (error) {
